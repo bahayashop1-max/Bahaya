@@ -67,9 +67,9 @@ document.getElementById('take').addEventListener('click',async()=>{
   if(response.status===401){shopPin='';document.getElementById('form').style.display='none';document.getElementById('login').style.display='block';throw new Error('PIN mar kale geli / Log ind igen');}
   if(!response.ok||data.error){throw new Error(data.error==='closed'?'Dukaanku wuu xiran yahay / Butikken er lukket':data.error||'Fadlan isku day mar kale');}
   if(data.number==null)throw new Error('Nambar lama helin');
-  document.getElementById('number').textContent=data.number;
+  document.getElementById('number').textContent=String(data.number).padStart(3,'0');
   document.getElementById('details').textContent=name+' · '+selectedService;
-  document.getElementById('receiptNumber').textContent=data.number;
+  document.getElementById('receiptNumber').textContent=String(data.number).padStart(3,'0');
   document.getElementById('receiptName').textContent='Magaca / Navn: '+name;
   document.getElementById('form').style.display='none';
   document.getElementById('result').style.display='block';
