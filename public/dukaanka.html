@@ -6,6 +6,8 @@
 <title>Bahaya Shop – Safka Dukaanka</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:35px 16px;font-family:system-ui,Arial,sans-serif;color:#0f172a;background:#fff}.wrap{max-width:600px;margin:auto}header{text-align:center;margin-bottom:32px}h1{font-size:36px;margin:0;color:#0876bd}header p{color:#64748b;margin:5px 0}h2{font-size:21px;margin:25px 0 14px}h2 small{display:block;font-size:14px;font-weight:400;color:#64748b}.service{display:flex;align-items:center;gap:17px;width:100%;padding:22px;border:2px solid #e0e8f1;border-radius:19px;background:#f8fafc;font-size:22px;font-weight:700;margin:14px 0;cursor:pointer;text-align:left}.service[aria-pressed=true]{border-color:#0876bd;background:#eaf5ff}.dot{width:18px;height:18px;border-radius:50%;background:#f97316}.bs{background:#14b8a6}input{display:block;width:100%;padding:20px;border:2px solid #e0e8f1;background:#f8fafc;border-radius:18px;font:inherit;font-size:20px;margin:16px 0}#take{width:100%;border:0;border-radius:18px;background:#16a34a;color:white;padding:23px;font-size:22px;font-weight:800;cursor:pointer}#take:disabled{opacity:.6}#error{color:#b91c1c;min-height:24px;margin-top:12px}#result{display:none;background:#eaf5ff;border-radius:20px;text-align:center;padding:28px;margin-top:24px}#number{font-size:75px;font-weight:900;color:#07579b}#again{border:0;border-radius:12px;background:#07579b;color:#fff;padding:14px 20px;font-size:18px;cursor:pointer}footer{text-align:center;color:#64748b;margin-top:35px;font-size:14px}
+#printTicket{display:block;margin:12px auto;border:0;border-radius:12px;background:#07579b;color:white;padding:14px 20px;font-size:18px;cursor:pointer}#receipt{display:none}
+@media print{@page{margin:0}html,body{margin:0!important;padding:0!important;background:white!important;color:black!important}.wrap{display:none!important}#receipt{display:block!important;width:100%;max-width:72mm;padding:3mm 2mm;box-sizing:border-box;text-align:center;font-family:Arial,sans-serif;font-size:13px;overflow-wrap:anywhere;break-inside:avoid}#receipt h2{margin:0 0 2mm;font-size:20px}#receipt p{margin:1mm 0}#receiptNumber{font-size:42px;font-weight:bold;line-height:1.1}#receiptName{font-weight:bold;font-size:17px}}
 </style>
 </head>
 <body>
@@ -21,9 +23,10 @@
 <button id="take" type="button">Qaado nambar / Tag et nummer</button>
 <div id="error" role="alert"></div>
 </section>
-<section id="result" aria-live="polite"><div>Nambarkaaga / Dit nummer</div><div id="number"></div><p id="details"></p><button id="again" type="button">Qof kale / Næste kunde</button></section>
+<section id="result" aria-live="polite"><div>Nambarkaaga / Dit nummer</div><div id="number"></div><p id="details"></p><button id="printTicket" type="button">🖨 Daabac / Udskriv</button><button id="again" type="button">Qof kale / Næste kunde</button></section>
 <footer>PC Dukaanka · Bahaya Shop</footer>
 </div>
+<div id="receipt"><h2>BAHAYA SHOP</h2><p>Safka Dukaanka / Kø i butikken</p><p>Nambarkaaga / Dit nummer</p><div id="receiptNumber"></div><p id="receiptName"></p><p>Mahadsanid / Tak</p></div>
 <script>
 'use strict';
 let selectedService='';
@@ -66,11 +69,14 @@ document.getElementById('take').addEventListener('click',async()=>{
   if(data.number==null)throw new Error('Nambar lama helin');
   document.getElementById('number').textContent=data.number;
   document.getElementById('details').textContent=name+' · '+selectedService;
+  document.getElementById('receiptNumber').textContent=data.number;
+  document.getElementById('receiptName').textContent='Magaca / Navn: '+name;
   document.getElementById('form').style.display='none';
   document.getElementById('result').style.display='block';
  }catch(e){error.textContent=e.message||'Xiriirku wuu fashilmay / Forbindelsesfejl';}
  finally{take.disabled=false;}
 });
+document.getElementById('printTicket').addEventListener('click',()=>window.print());
 document.getElementById('again').addEventListener('click',()=>{
  document.getElementById('name').value='';selectedService='';buttons.forEach(b=>b.setAttribute('aria-pressed','false'));
  document.getElementById('result').style.display='none';document.getElementById('form').style.display='block';
