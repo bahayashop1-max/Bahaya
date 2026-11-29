@@ -147,7 +147,7 @@
   function showCalled(c){
     idle.style.display='none';
     callbox.style.display='block';
-    document.getElementById('nr').textContent = c.number;
+    document.getElementById('nr').textContent = String(c.number).padStart(3,'0');
     document.getElementById('cname').textContent = c.name || '';
     document.getElementById('cservice').textContent = c.service || '';
 } 
@@ -207,7 +207,7 @@ window.speechSynthesis.speak(msg);
     var show = waiting.slice(0, 8); // vis de foerste 8 paa skaermen
     var html = show.map(function(t){
       return '<div class="wait-row">'+
-        '<div class="wnr"><small>NR</small>'+t.number+'</div>'+
+        '<div class="wnr"><small>NR</small>'+String(t.number).padStart(3,'0')+'</div>'+
         '<div class="wname">'+esc(t.name)+'</div>'+
         '<div class="warrival"><span class="warrival-clock">🕒 '+esc(formatArrivalClock(t.createdAt))+'</span><span class="warrival-date">📅 '+esc(formatArrivalDate(t.createdAt))+'</span></div>'+
         '<div class="wsvc"><span class="sdot '+sdotClass(t.service)+'"></span>'+esc(t.service)+'</div>'+
