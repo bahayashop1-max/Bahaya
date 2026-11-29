@@ -306,7 +306,7 @@
 
   function showTicket(d){
     showView('ticketView');
-    $('tService').textContent=d.service; $('tNumber').textContent=d.number; $('tName').textContent=d.name;
+    $('tService').textContent=d.service; $('tNumber').textContent=String(d.number).padStart(3,'0'); $('tName').textContent=d.name;
     $('tDetail').textContent=detailText(d);
     updateTicketStatus(d);
   }
