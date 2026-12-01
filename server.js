@@ -538,6 +538,19 @@ currency: ticket.currency
     return sendJson(res, 200, { ok: true });
   }
 
+  // Remove a single absent customer, without resetting the queue.
+  if (route === '/api/remove' && req.method === 'POST') {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
+    const body = await readBody(req);
+    const index = state.tickets.findIndex(t => t.id === body.id && (t.status === 'waiting' || t.status === 'called'));
+    if (index < 0) return sendJson(res, 404, { error: 'not_found' });
+    const ticket = state.tickets[index];
+    state.tickets.splice(index, 1);
+    if (state.lastCalled && state.lastCalled.number === ticket.number) state.lastCalled = null;
+    saveState();
+    return sendJson(res, 200, { ok: true });
+  }
+
   // Staff nulstiller alle numre
   if (route === '/api/reset' && req.method === 'POST') {
     if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
