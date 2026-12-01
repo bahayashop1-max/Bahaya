@@ -65,7 +65,8 @@
   .svc{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:6px;margin-top:2px}
   .sdot{width:10px;height:10px;border-radius:50%}
   .sdot.MoneyGram{background:#f97316}.sdot.Ria{background:#a855f7}.sdot.Western{background:#facc15}.sdot.Bahaya{background:#14b8a6}
-  .actions{display:flex;gap:8px}
+  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .remove-ticket{padding:12px 14px;border:0;border-radius:12px;background:#dc2626;color:white;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
   .call{padding:12px 18px;border:none;border-radius:12px;background:var(--green);color:#062b12;
     font-weight:800;font-size:16px;cursor:pointer;white-space:nowrap}
   .call:active{transform:scale(.97)}
@@ -254,6 +255,13 @@
         return load();
       }).catch(function(){});
   }
+  function removeTicket(id){
+    var t=lastData && lastData.tickets.find(function(x){return x.id===id;});
+    if(!t || !confirm('Masax / Slet nr. '+t.number+' - '+t.name+'?')) return;
+    fetch('/api/remove',{method:'POST',headers:adminHeaders(),body:JSON.stringify({id:id})})
+      .then(checkAuth).then(function(r){if(!r.ok) throw new Error('remove failed'); return load();})
+      .catch(function(){alert('Lama masixin / Kunne ikke slette. Prøv igen.');});
+  }
   function markDone(id){
     fetch('/api/done',{method:'POST',headers:adminHeaders(),
       body:JSON.stringify({id:id})}).then(checkAuth).then(load).catch(function(){});
@@ -350,6 +358,7 @@
           (called
             ? '<span class="called-badge">Kaldt ind &check;</span><button class="done" onclick="markDone(\''+t.id+'\')">Færdig</button>'
             : '<button class="call" onclick="callIn(\''+t.id+'\')">U yeer / Kald ind</button>')+
+          '<button class="remove-ticket" onclick="removeTicket(\''+t.id+'\')">🗑 MASAX / SLET</button>'+
         '</div>'+
       '</div>';
     }).join('');
