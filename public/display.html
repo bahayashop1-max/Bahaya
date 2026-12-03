@@ -244,6 +244,24 @@ window.speechSynthesis.speak(msg);
     if(until){ var seconds=Math.max(0,Math.ceil((until-Date.now())/1000)); document.getElementById('statSub').appendChild(document.createElement('br')); document.getElementById('statSub').appendChild(document.createTextNode(String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'))); }
   }
 
+  var lastBreakKey = null;
+  var adhanAudio = new Audio('https://cdn.aladhan.com/audio/adhans/a1.mp3');
+  function announceBreak(d){
+    var key=d.staffStatus+'-'+d.staffUntil;
+    if(lastBreakKey===key) return;
+    lastBreakKey=key;
+    if(d.staffStatus==='salah'){
+      if('speechSynthesis' in window) window.speechSynthesis.cancel();
+      adhanAudio.currentTime=0;
+      adhanAudio.play().catch(function(e){console.warn('Adhan playback',e);});
+    } else {
+      adhanAudio.pause();
+      if(!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      var msg=new SpeechSynthesisUtterance(d.staffStatus==='lunch'?'Vi holder frokostpause i 10 minutter.':'Vi holder pause i 10 minutter.');
+      msg.lang='da-DK'; window.speechSynthesis.speak(msg);
+    }
+  }
   function poll(){
     fetch('/api/state').then(function(r){return r.json();}).then(function(d){
       // Venter-listen (opdaterer med det samme en kunde tager nummer)
@@ -252,9 +270,11 @@ window.speechSynthesis.speak(msg);
       // Medarbejder på pause/bøn -> vis besked i stedet for kaldt-ind
       if(d.staffStatus && d.staffStatus!=='active'){
         showStaffStatus(d.staffStatus,d.staffUntil);
+        announceBreak(d);
         lastSeq = d.lastCalled ? d.lastCalled.seq : -1; // undgå animation når vi kommer tilbage
         return;
       }
+      if(lastBreakKey!==null){ adhanAudio.pause(); lastBreakKey=null; }
       statusBox.style.display='none';
 
       // Kaldt ind nu
