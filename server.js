@@ -551,6 +551,21 @@ currency: ticket.currency
     return sendJson(res, 200, { ok: true });
   }
 
+  // Requeue absent customer with a new ticket number, preserving customer ID.
+  if (route === '/api/requeue' && req.method === 'POST') {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
+    const body = await readBody(req);
+    const ticket = state.tickets.find(t => t.id === body.id && ['waiting','called'].includes(t.status));
+    if (!ticket) return sendJson(res, 404, { error: 'not_found' });
+    if (ticket.number !== body.number) return sendJson(res, 409, { error: 'stale_ticket' });
+    if (state.lastCalled && state.lastCalled.number === ticket.number) state.lastCalled = null;
+    ticket.number = state.nextNumber++;
+    ticket.status = 'waiting';
+    ticket.calledAt = null;
+    saveState();
+    return sendJson(res, 200, { ok: true, number: ticket.number });
+  }
+
   // Staff nulstiller alle numre
   if (route === '/api/reset' && req.method === 'POST') {
     if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
