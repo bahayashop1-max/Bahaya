@@ -139,8 +139,9 @@
   <button class="autobtn" id="autoBtn" style="display:none">↺ Automatisk efter åbningstid</button>
 
   <div class="ssbar">
-    <button class="ss-btn" id="ssPause">🍽️ Pause</button>
-    <button class="ss-btn" id="ssSalah">🕌 Salah / Bøn</button>
+    <button class="ss-btn" id="ssPause">☕ Pause – 10 min</button>
+    <button class="ss-btn" id="ssLunch">🍽️ Qado / Frokost – 10 min</button>
+    <button class="ss-btn" id="ssSalah">🕌 Salah / Bøn – 10 min</button>
     <button class="ss-btn back" id="ssBack" style="display:none">✓ Tilbage / Fortsæt</button>
   </div>
 
@@ -412,6 +413,7 @@
   document.getElementById('ssPause').addEventListener('click', function(){
     setStaffStatus((lastData&&lastData.staffStatus==='pause')?'active':'pause');
   });
+  document.getElementById('ssLunch').addEventListener('click', function(){ setStaffStatus((lastData&&lastData.staffStatus==='lunch')?'active':'lunch'); });
   document.getElementById('ssSalah').addEventListener('click', function(){
     setStaffStatus((lastData&&lastData.staffStatus==='salah')?'active':'salah');
   });
@@ -422,6 +424,7 @@
     var s=lastData.staffStatus||'active';
     var p=document.getElementById('ssPause'), sa=document.getElementById('ssSalah'), bk=document.getElementById('ssBack');
     p.classList.toggle('active', s==='pause');
+    document.getElementById('ssLunch').classList.toggle('active', s==='lunch');
     sa.classList.toggle('active', s==='salah');
     bk.style.display = (s==='active') ? 'none' : 'block';
   }
