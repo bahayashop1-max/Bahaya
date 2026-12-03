@@ -102,6 +102,13 @@
   .date-time-display .display-date{font-size:clamp(20px,3.5vh,46px)}
   .date-time-display .display-clock{font-size:clamp(30px,5.5vh,76px);color:#ffe14a;font-variant-numeric:tabular-nums}
   @media(max-width:700px){.main{gap:1vw}.called-col{flex:1.1}.wait-col{flex:1}.call-label{font-size:3vh}.nr{font-size:13vh}.nr small{font-size:2vh}.cname{font-size:3vh}.cservice{font-size:2.5vh}.wait-head{font-size:2.6vh}.wait-row .wname{font-size:2vh}.wait-row .wsvc{font-size:1.5vh}.wait-list:before{font-size:1.4vh}.wait-row .wnr{font-size:2.8vh}}
+
+  /* Compact waiting list */
+  .wait-row{gap:.35vw!important;flex-shrink:0;min-height:7vh}
+  .wait-row .wname{font-size:clamp(12px,2vh,28px);flex:1 1 0;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.15}
+  .wait-row .wnr{font-size:3.2vh;padding:.4vh .5vw}
+  .wait-row .wdate,.wait-row .wtime,.wait-row .wsvc,.wait-row .wsource{font-size:clamp(10px,1.5vh,22px);flex-shrink:0}
+  .wait-row .wdate,.wait-row .wtime{padding:.5vh .3vw}
 </style>
 </head>
 <body>
