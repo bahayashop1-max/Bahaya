@@ -224,7 +224,7 @@ window.speechSynthesis.speak(msg);
   }
 
   var statusBox = document.getElementById('statusBox');
-  function showStaffStatus(status){
+  function showStaffStatus(status, until){
     idle.style.display='none';
     callbox.style.display='none';
     statusBox.style.display='block';
@@ -232,11 +232,16 @@ window.speechSynthesis.speak(msg);
       document.getElementById('statEmoji').textContent='🕌';
       document.getElementById('statTitle').textContent='SALAAD · BØN';
       document.getElementById('statSub').innerHTML='Waa la tukanayaa &middot; Vi beder<br>Waan soo laabanaynaa / Vi er straks tilbage';
-    } else {
+    } else if(status==='lunch'){
       document.getElementById('statEmoji').textContent='🍽️';
+      document.getElementById('statTitle').textContent='QADO · FROKOST';
+      document.getElementById('statSub').textContent='Waan soo laabanaynaa / Vi er straks tilbage';
+    } else {
+      document.getElementById('statEmoji').textContent='☕';
       document.getElementById('statTitle').textContent='NASASHO · PAUSE';
       document.getElementById('statSub').innerHTML='Waan soo laabanaynaa / Vi er straks tilbage';
     }
+    if(until){ var seconds=Math.max(0,Math.ceil((until-Date.now())/1000)); document.getElementById('statSub').appendChild(document.createElement('br')); document.getElementById('statSub').appendChild(document.createTextNode(String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'))); }
   }
 
   function poll(){
@@ -246,7 +251,7 @@ window.speechSynthesis.speak(msg);
 
       // Medarbejder på pause/bøn -> vis besked i stedet for kaldt-ind
       if(d.staffStatus && d.staffStatus!=='active'){
-        showStaffStatus(d.staffStatus);
+        showStaffStatus(d.staffStatus,d.staffUntil);
         lastSeq = d.lastCalled ? d.lastCalled.seq : -1; // undgå animation når vi kommer tilbage
         return;
       }
