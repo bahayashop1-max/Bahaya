@@ -33,30 +33,31 @@ return req.headers['x-admin-key'] === ADMIN_PASSWORD;
 
 // --- Åbningstider (dansk tid) ---
 const TIMEZONE = 'Europe/Copenhagen';
-const OPEN_HOUR = parseInt(process.env.OPEN_HOUR || '10', 10);   // åbner kl. 10
-const CLOSE_HOUR = parseInt(process.env.CLOSE_HOUR || '18', 10); // lukker kl. 18
+const OPEN_HOUR = 10;
+const CLOSE_HOUR = 19;
 const SLOT_MIN = 15;            // tid mellem booking-tider (minutter)
 const SLOT_CAPACITY = 1;        // hvor mange kan booke samme tid
 
+const localClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short'
+});
+
 // Nuværende tid i dansk tid som { date:'YYYY-MM-DD', hour, minute, weekday }
-function localParts(d) {
-  d = d || new Date();
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short'
-  });
+function localParts(d = new Date()) {
   const p = {};
-  fmt.formatToParts(d).forEach(x => { p[x.type] = x.value; });
+  localClock.formatToParts(d).forEach(x => { p[x.type] = x.value; });
   let hour = parseInt(p.hour, 10);
   if (hour === 24) hour = 0;
   return { date: p.year + '-' + p.month + '-' + p.day, hour: hour, minute: parseInt(p.minute, 10), weekday: p.weekday };
 }
 
-function isOpenNow(lp) {
-  lp = lp || localParts();
-  if (state.override === 'open') return true;     // admin tvinger åben
-  if (state.override === 'closed') return false;  // admin holder fri
+function withinHours(lp) {
   return lp.hour >= OPEN_HOUR && lp.hour < CLOSE_HOUR;
+}
+
+function isOpenNow(lp = localParts()) {
+  return withinHours(lp) && state.override !== 'closed';
 }
 
 function addDays(dateStr, n) {
@@ -113,7 +114,8 @@ let state = {
   callSeq: 0,              // tæller op hver gang nogen kaldes ind (bruges til animation på display)
   bookings: [],            // bookede tider { id, date, time, service, name, createdAt }
   override: 'auto',        // admin-styring: 'auto' (åbningstid), 'open' (tvunget åben), 'closed' (fri)
-  staffStatus: 'active'    // vises på display: 'active' | 'pause' | 'salah'
+  staffStatus: 'active',   // vises på display: 'active' | 'pause' | 'salah' | 'lunch'
+  lastDailyReset: null     // datoen for senest behandlede lukketid (dansk tid)
 };
 
 function loadState() {
@@ -170,6 +172,27 @@ currency: String(body.currency || 'DKK').trim().toUpperCase(),
  };
 }
 
+// Close and clear only the ticket queue; advance bookings are separate.
+function applyDailyReset(lp = localParts()) {
+  const cutoffDate = lp.hour >= CLOSE_HOUR ? lp.date : addDays(lp.date, -1);
+  if (state.lastDailyReset && state.lastDailyReset >= cutoffDate) return;
+
+  // On first rollout during business hours, keep valid tickets from today.
+  const migrateDuringOpenHours = !state.lastDailyReset && withinHours(lp);
+  state.tickets = migrateDuringOpenHours ? state.tickets.filter(t => {
+    if (!Number.isFinite(t.createdAt)) return false;
+    const issued = localParts(new Date(t.createdAt));
+    return issued.date === lp.date && withinHours(issued);
+  }) : [];
+  if (!state.tickets.length) state.nextNumber = 1;
+  if (!state.lastCalled || !state.tickets.some(t => t.number === state.lastCalled.number)) {
+    state.lastCalled = null;
+  }
+  state.override = 'auto';
+  state.lastDailyReset = cutoffDate;
+  saveState();
+}
+
 // Valider påkrævede felter. Returnerer fejlkode eller null.
 function validateCustomer(name, service, f) {
   if (!name) return 'missing_name';
@@ -213,6 +236,7 @@ function publicState() {
     lastCalled: state.lastCalled,
     callSeq: state.callSeq,
     open: isOpenNow(lp),
+    withinHours: withinHours(lp),
     override: state.override,
     staffStatus: state.staffStatus,
     staffUntil: state.staffUntil || null,
@@ -330,6 +354,7 @@ function serveFile(res, filePath) {
 // ---------------------------------------------------------------------------
 async function handleApi(req, res, url) {
   const route = url.pathname;
+  applyDailyReset();
 
   // Admin-login (staff-siden tjekker adgangskoden her)
   if (route === '/api/login' && req.method === 'POST') {
@@ -372,6 +397,9 @@ async function handleApi(req, res, url) {
     if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
     if (!isOpenNow()) return sendJson(res, 403, { error: 'closed' });
     const body = await readBody(req);
+    const now = localParts();
+    applyDailyReset(now);
+    if (!isOpenNow(now)) return sendJson(res, 403, { error: 'closed' });
     const service = String(body.service || '').trim();
     const name = String(body.name || '').trim().slice(0, 40);
     if (!SERVICES.includes(service)) return sendJson(res, 400, { error: 'invalid_service' });
@@ -393,6 +421,9 @@ async function handleApi(req, res, url) {
   if (route === '/api/take' && req.method === 'POST') {
     if (!isOpenNow()) return sendJson(res, 403, { error: 'closed' });
     const body = await readBody(req);
+    const now = localParts();
+    applyDailyReset(now);
+    if (!isOpenNow(now)) return sendJson(res, 403, { error: 'closed' });
     const service = (body.service || '').trim();
     const name = (body.name || '').trim().slice(0, 40);
     if (!SERVICES.includes(service)) return sendJson(res, 400, { error: 'invalid_service' });
@@ -485,6 +516,9 @@ currency: ticket.currency
     const body = await readBody(req);
     const mode = body.mode;
     if (['auto', 'open', 'closed'].indexOf(mode) === -1) return sendJson(res, 400, { error: 'invalid_mode' });
+    const now = localParts();
+    applyDailyReset(now);
+    if (mode !== 'auto' && !withinHours(now)) return sendJson(res, 403, { error: 'closed' });
     state.override = mode;
     saveState();
     return sendJson(res, 200, { ok: true, override: state.override });
@@ -612,6 +646,8 @@ const server = http.createServer((req, res) => {
 });
 
 loadState();
+applyDailyReset();
+setInterval(applyDailyReset, 1000).unref();
 server.listen(PORT, () => {
   console.log('====================================================');
   console.log('  BAHAYA SHOP KØSYSTEM kører');

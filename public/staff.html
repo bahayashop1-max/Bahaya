@@ -395,11 +395,11 @@
   }
 
   document.getElementById('shopToggle').addEventListener('click', function(){
-    if(!lastData) return;
+    if(!lastData || lastData.withinHours === false) return;
     if(lastData.open){
       setMode('closed','Luk butikken? Kunder kan så kun booke tider.');
     } else {
-      setMode('open');  // åbn nu (også uden for åbningstid)
+      setMode('auto');
     }
   });
   document.getElementById('autoBtn').addEventListener('click', function(){
@@ -447,8 +447,14 @@
     }
 
     // Knap: luk hvis åben, åbn hvis lukket
-    if(lastData.open){ tg.textContent='Hold fri / Luk butik'; }
-    else { tg.textContent='Åbn butik nu'; tg.classList.add('reopen'); }
+    tg.disabled = lastData.withinHours === false;
+    if(tg.disabled){
+      tg.textContent='Furitaanka / Åbner kl. ' + String(lastData.openHour).padStart(2,'0') + ':00';
+    } else if(lastData.open){
+      tg.textContent='Hold fri / Luk butik';
+    } else {
+      tg.textContent='Åbn butik nu'; tg.classList.add('reopen');
+    }
 
     // Auto-knap vises kun når admin har overstyret
     auto.style.display = (ov==='auto') ? 'none' : 'block';
