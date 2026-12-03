@@ -127,7 +127,7 @@ function loadState() {
       // migrer fra gammelt manualClosed-felt
       if (!state.override) state.override = (state.manualClosed ? 'closed' : 'auto');
       if (['auto', 'open', 'closed'].indexOf(state.override) === -1) state.override = 'auto';
-      if (['active', 'pause', 'salah'].indexOf(state.staffStatus) === -1) state.staffStatus = 'active';
+      if (['active', 'pause', 'salah', 'lunch'].indexOf(state.staffStatus) === -1) state.staffStatus = 'active';
       delete state.manualClosed;
       console.log('State indlæst fra state.json (' + state.tickets.length + ' numre).');
     }
@@ -204,6 +204,7 @@ function dateLabel(date, lp) {
 }
 
 function publicState() {
+  if (state.staffStatus !== 'active' && (!state.staffUntil || Date.now() >= state.staffUntil)) { state.staffStatus = 'active'; state.staffUntil = null; saveState(); }
   const lp = localParts();
   const bDate = bookingDate(lp);
   return {
@@ -214,6 +215,7 @@ function publicState() {
     open: isOpenNow(lp),
     override: state.override,
     staffStatus: state.staffStatus,
+    staffUntil: state.staffUntil || null,
     localTime: String(lp.hour).padStart(2, '0') + ':' + String(lp.minute).padStart(2, '0'),
     localDate: lp.date,
     openHour: OPEN_HOUR,
@@ -492,8 +494,9 @@ currency: ticket.currency
   if (route === '/api/staff-status' && req.method === 'POST') {
     if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
     const body = await readBody(req);
-    if (['active', 'pause', 'salah'].indexOf(body.status) === -1) return sendJson(res, 400, { error: 'invalid_status' });
+    if (['active', 'pause', 'salah', 'lunch'].indexOf(body.status) === -1) return sendJson(res, 400, { error: 'invalid_status' });
     state.staffStatus = body.status;
+    state.staffUntil = body.status === 'active' ? null : Date.now() + 600000;
     saveState();
     return sendJson(res, 200, { ok: true, staffStatus: state.staffStatus });
   }
