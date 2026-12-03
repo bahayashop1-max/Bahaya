@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bahaya Shop - Display</title>
+<style>
+  :root{--bg:#0b1220;--brand:#0ea5e9;--green:#22c55e;--muted:#64748b;--card:#16223a}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:radial-gradient(circle at 50% 20%,#132036,#0b1220 70%);
+    color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+  header{text-align:center;padding:2vh 0 1vh;flex:0 0 auto}
+  .logo{font-size:4.5vh;font-weight:900;letter-spacing:3px}
+  .logo span{color:var(--brand)}
+
+  .main{flex:1;display:flex;min-height:0;padding:0 2vw 2vh;gap:2vw}
+
+  /* Venstre: kaldt ind nu */
+  .called-col{flex:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--card);border-radius:24px;padding:2vh 1vw;min-width:0}
+  .callbox{text-align:center}
+  .callbox.flash{animation:pop 2s ease}
+  @keyframes pop{0%{transform:scale(1)}10%{transform:scale(1.3)}35%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .call-label{font-size:3vh;font-weight:800;color:var(--green);margin-bottom:1vh}
+  .call-label .da{color:#cbd5e1;font-weight:500;font-size:2.2vh}
+  .nr{font-size:20vh;font-weight:900;line-height:.9;color:#fff}
+  .nr small{font-size:6vh;color:var(--brand);vertical-align:top;margin-right:1vh}
+  .cname{font-size:5vh;font-weight:800;margin-top:1vh}
+  .cservice{font-size:3vh;color:var(--muted);margin-top:.5vh;font-weight:600}
+  .idle{text-align:center;color:var(--muted)}
+  .idle .big{font-size:5vh;font-weight:800;color:#cbd5e1}
+  .idle .small{font-size:2.6vh;margin-top:1vh;line-height:1.4}
+
+  .statusbox{text-align:center}
+  .stat-emoji{font-size:14vh;line-height:1}
+  .stat-title{font-size:7vh;font-weight:900;color:#fbbf24;margin-top:1vh}
+  .stat-sub{font-size:3vh;color:#cbd5e1;margin-top:1.5vh;line-height:1.4}
+
+  /* Højre: venter-liste */
+  .wait-col{flex:1;display:flex;flex-direction:column;min-width:0}
+  .wait-head{font-size:3vh;font-weight:800;margin-bottom:1.2vh;color:#e2e8f0;flex:0 0 auto}
+  .wait-head .da{color:var(--muted);font-weight:500;font-size:2vh}
+  .wait-head .count{color:var(--brand)}
+  .wait-list{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:1vh}
+  .wait-row{display:flex;align-items:center;gap:1.2vw;background:var(--card);border-radius:14px;
+    padding:1.4vh 1.4vw}
+  .wait-row .wnr{font-size:4.4vh;font-weight:900;min-width:2.4em}
+  .wait-row .wnr small{font-size:1.8vh;color:var(--muted);display:block;font-weight:600;line-height:1}
+  .wait-row .wname{flex:1;font-size:3.2vh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wait-row .wsvc{display:flex;align-items:center;gap:.6vw;font-size:2.2vh;color:var(--muted);font-weight:600}
+  .sdot{width:1.6vh;height:1.6vh;border-radius:50%}
+  .sdot.MoneyGram{background:#f97316}.sdot.Ria{background:#a855f7}.sdot.Western{background:#facc15}.sdot.Bahaya{background:#14b8a6}
+  .wait-empty{color:var(--muted);font-size:2.6vh;text-align:center;margin-top:4vh}
+  .wait-more{color:var(--muted);font-size:2.2vh;text-align:center;padding-top:.5vh}
+
+  footer{text-align:center;padding:1vh;color:var(--muted);font-size:2vh;flex:0 0 auto}
+  .clock{font-weight:700;color:#cbd5e1}
+
+  /* Bahaya Shop high-visibility TV theme */
+  :root{--bg:#06152d;--brand:#05c4ff;--green:#0c9b20;--muted:#415e85;--card:#fff}
+  body{background:linear-gradient(130deg,#03132d,#074282 58%,#06132d);color:#071c48}
+  header{background:linear-gradient(110deg,#06142f,#073d79);padding:1vh 0;box-shadow:0 3px 16px #0005}
+  .logo{color:white;font-size:clamp(28px,6vh,85px);letter-spacing:2px}
+  .main{padding:1.5vh 1vw;gap:1.5vw}
+  .called-col{flex:1.3;border:5px solid #118f20;background:#fff;border-radius:28px;padding:1.2vh 1vw;box-shadow:0 5px 20px #0005}
+  .callbox{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1vh}
+  .call-label{width:100%;background:linear-gradient(90deg,#007b12,#009e13);color:#fff;border-radius:20px;padding:1.4vh .5vw;font-size:clamp(25px,5.5vh,80px);line-height:1.08;margin:0}
+  .call-label:before{content:'📣 ';font-size:.8em}
+  .call-label .da{color:#fff;font-size:.62em;font-weight:800;margin-top:.5vh}
+  .nr{font-size:clamp(85px,20vh,300px);color:#fff;background:#d50909;border-radius:22px;line-height:1;padding:0 4vw;min-width:38%;text-align:center}
+  .nr small{font-size:5vh;color:#061c4b;position:absolute;transform:translateX(-110%);margin-top:5vh}
+  .cname{font-size:clamp(27px,6vh,90px);background:#cceaff;color:#051d50;border-radius:50px;width:94%;padding:.7vh 1vw;margin:0;overflow-wrap:anywhere}
+  .cservice{font-size:clamp(22px,4vh,58px);color:#fff;background:#7400b5;border-radius:16px;padding:.4vh 3vw;margin:0}
+  .wait-col{background:#f8fbff;border-radius:26px;overflow:hidden;box-shadow:0 5px 20px #0005}
+  .wait-head{background:linear-gradient(100deg,#0756a6,#06316c);color:white;font-size:clamp(22px,4vh,60px);padding:1.5vh 1vw;margin:0}
+  .wait-head .da{color:white;font-size:.65em}.wait-head .count{color:#fff}
+  .wait-list{padding:1vh .8vw;gap:1vh;overflow:hidden}
+  .wait-list:before{content:'NR    Magaca (Navn)       Taariikh (Dato)      Saacad (Tid)       Adeeg (Service)';display:block;white-space:nowrap;background:#063c7c;color:white;border-radius:12px;padding:1vh .6vw;font-size:clamp(11px,1.7vh,26px);font-weight:800;overflow:hidden}
+  .wait-row{background:#e5f2ff;border:1px solid #c2e1fc;border-radius:14px;padding:1vh .6vw;min-height:8vh;gap:1vw}
+  .wait-row .wnr{background:#0757a6;color:white;border-radius:10px;text-align:center;padding:.4vh .8vw;min-width:2em;font-size:4vh}
+  .wait-row .wnr small{display:none}
+  .wait-row .wname{color:#091a3b;font-size:clamp(19px,3.3vh,52px)}
+  .wait-row .wsvc{color:#102343;font-size:clamp(13px,2.3vh,34px)}
+  .wait-row .wtime{font-size:clamp(13px,2.3vh,28px);font-weight:800;color:#063c7c;white-space:nowrap;text-align:center;background:#fff;border-radius:9px;padding:.5vh .6vw;font-variant-numeric:tabular-nums}
+  .wait-row .wtime small{display:block;font-size:.75em;font-weight:700;color:#425b7c}
+  .sdot{flex-shrink:0}
+  .idle .big{color:#062c65}.idle .small,.wait-empty,.wait-more{color:#425b7c}
+  .stat-title{color:#b27400}.stat-sub{color:#183765}
+  footer{background:#05214c;color:white;padding:1vh 1vw;font-size:clamp(14px,2.1vh,28px)}
+  .clock{color:#ffe14a}
+  .wait-row{gap:.6vw!important;padding:1vh .5vw!important}
+  .wait-row .wnr{order:0;flex-shrink:0}
+  .wait-row .wname{order:1;flex:1 1 12%;min-width:0}
+  .wait-row .wdate{order:2;background:#dbeafe;color:#102451;border-radius:10px;padding:.6vh .5vw;font-size:clamp(11px,1.8vh,27px);font-weight:900;white-space:nowrap;flex-shrink:0}
+  .wait-row .wtime{order:3;background:#ffec84;color:#102451;border-radius:10px;padding:.6vh .5vw;font-size:clamp(12px,2.2vh,32px);font-weight:900;white-space:nowrap;flex-shrink:0}
+  .wait-row .wsvc{order:4;min-width:0;white-space:nowrap;font-size:clamp(11px,1.8vh,27px)}
+  .wait-row .wsource{order:5;white-space:nowrap;flex-shrink:0;font-size:clamp(11px,1.7vh,25px)}
+  .date-time-display{display:flex;align-items:center;justify-content:center;gap:2vw;flex-wrap:wrap;background:#082b5a;color:#fff;padding:.6vh 2vw;font-weight:800}
+  .date-time-display .display-date{font-size:clamp(20px,3.5vh,46px)}
+  .date-time-display .display-clock{font-size:clamp(30px,5.5vh,76px);color:#ffe14a;font-variant-numeric:tabular-nums}
+  @media(max-width:700px){.main{gap:1vw}.called-col{flex:1.1}.wait-col{flex:1}.call-label{font-size:3vh}.nr{font-size:13vh}.nr small{font-size:2vh}.cname{font-size:3vh}.cservice{font-size:2.5vh}.wait-head{font-size:2.6vh}.wait-row .wname{font-size:2vh}.wait-row .wsvc{font-size:1.5vh}.wait-list:before{font-size:1.4vh}.wait-row .wnr{font-size:2.8vh}}
+
+  /* Full customer names on the waiting screen */
+  .called-col{flex:1.05}
+  .wait-col{flex:1.2}
+  .wait-row .wname{flex:1 1 0;min-width:0;font-size:clamp(12px,2.1vh,28px);line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .wait-row .wnr{font-size:clamp(18px,3.2vh,42px);padding:.4vh .5vw}
+  .wait-row .wdate,.wait-row .wtime,.wait-row .wsvc,.wait-row .wsource{font-size:clamp(10px,1.5vh,20px);flex-shrink:0}
+  .wait-row .wsvc{gap:.3vw}
+  .wait-row .wdate,.wait-row .wtime{padding:.5vh .3vw}
+  .wait-row{gap:.4vw!important}
+</style>
+</head>
+<body>
+  <header><div class="logo">BAHAYA <span>SHOP</span></div></header>
+
+  <div class="main">
+    <!-- Kaldt ind nu -->
+    <div class="called-col">
+      <div id="idle" class="idle">
+        <div class="big">Fadlan sug &middot; Vent venligst</div>
+        <div class="small">Numarkaaga ayaa halkan lagu tusi doonaa<br>Dit nummer vises her</div>
+      </div>
+      <div id="callbox" class="callbox" style="display:none">
+        <div class="call-label">Fadlan soo gal<div class="da">Venligst kom ind</div></div>
+        <div class="nr"><small>NR</small><span id="nr">0</span></div>
+        <div class="cname" id="cname"></div>
+        <div class="cservice" id="cservice"></div>
+      </div>
+      <div id="statusBox" class="statusbox" style="display:none">
+        <div class="stat-emoji" id="statEmoji">☕</div>
+        <div class="stat-title" id="statTitle"></div>
+        <div class="stat-sub" id="statSub"></div>
+      </div>
+    </div>
+
+    <!-- Venter-liste -->
+    <div class="wait-col">
+      <div class="wait-head">Sugaya <span class="count" id="waitCount">0</span>
+        <span class="da">&middot; Venter i kø</span></div>
+      <div class="wait-list" id="waitList"></div>
+    </div>
+  </div>
+
+  <footer><span id="todayDate"></span> &nbsp; | &nbsp; Saacad: <span class="clock" id="clock"></span> &nbsp; | &nbsp; Waad ku mahadsan tahay sugitaankaaga · Tak for din tålmodighed</footer>
+
+<script>
+  var lastSeq = -1;
+  var callbox = document.getElementById('callbox');
+  var idle = document.getElementById('idle');
+
+  function sdotClass(svc){ return svc==='Western Union' ? 'Western' : (svc==='Bahaya Shop' ? 'Bahaya' : svc); }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+  function showCalled(c){
+    idle.style.display='none';
+    callbox.style.display='block';
+    document.getElementById('nr').textContent = String(c.number).padStart(3,'0');
+    document.getElementById('cname').textContent = c.name || '';
+    document.getElementById('cservice').textContent = c.service || '';
+} 
+ 
+  function speakCalled(c) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+
+
+var msg = new SpeechSynthesisUtterance(
+  'Nummer ' + c.number + '. ' +
+  (c.name || '') + '. Kom venligst ind.'
+);
+msg.lang = 'da-DK';
+msg.rate = 0.75;
+msg.pitch = 1;
+msg.volume = 1;
+window.speechSynthesis.speak(msg);
+
+}
+  function showIdle(){
+    idle.style.display='block';
+    callbox.style.display='none';
+  }
+  function animate(){
+    callbox.classList.remove('flash');
+    void callbox.offsetWidth;
+    callbox.classList.add('flash');
+    chime();
+  }
+
+  function arrivalTime(t){
+    var raw=t.createdAt;
+    if(raw==null || raw==='') return '<div class="wdate">—</div><div class="wtime">—</div>';
+    var n=new Date(typeof raw==='number' && raw<1e11 ? raw*1000 : raw);
+    if(isNaN(n.getTime())) return '<div class="wtime">—<small>Tid ukendt</small></div>';
+    var date=new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',day:'2-digit',month:'2-digit',year:'numeric'}).format(n);
+    var time=new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(n);
+    return '<div class="wdate">📅 '+esc(date)+'</div><div class="wtime">🕒 '+esc(time)+'</div>';
+  }
+  function renderWaiting(tickets){
+    var waiting = tickets.filter(function(t){return t.status==='waiting';});
+    waiting.sort(function(a,b){return a.number-b.number;});
+    document.getElementById('waitCount').textContent = waiting.length;
+    var list = document.getElementById('waitList');
+    if(waiting.length===0){
+      list.innerHTML = '<div class="wait-empty">Ma jiro cid sugaysa &middot; Ingen venter</div>';
+      return;
+    }
+    var show = waiting.slice(0, 8); // vis de foerste 8 paa skaermen
+    var html = show.map(function(t){
+      return '<div class="wait-row">'+
+        '<div class="wnr"><small>NR</small>'+String(t.number).padStart(3,'0')+'</div>'+
+        '<div class="wname">'+esc(t.name)+'</div>'+arrivalTime(t)+
+        '<div class="wsvc"><span class="sdot '+sdotClass(t.service)+'"></span>'+esc(t.service)+'</div>'+
+        
+'<div class="wsource">'+((t.source==='Dukaanka'||t.source==='PC')?'🖥️ Dukaanka':'📱 Online')+'</div>'+
+
+      '</div>';
+    }).join('');
+    if(waiting.length>show.length){
+      html += '<div class="wait-more">+ '+(waiting.length-show.length)+' flere venter...</div>';
+    }
+    list.innerHTML = html;
+  }
+
+  var statusBox = document.getElementById('statusBox');
+  function showStaffStatus(status){
+    idle.style.display='none';
+    callbox.style.display='none';
+    statusBox.style.display='block';
+    if(status==='salah'){
+      document.getElementById('statEmoji').textContent='🕌';
+      document.getElementById('statTitle').textContent='SALAAD · BØN';
+      document.getElementById('statSub').innerHTML='Waa la tukanayaa &middot; Vi beder<br>Waan soo laabanaynaa / Vi er straks tilbage';
+    } else {
+      document.getElementById('statEmoji').textContent='🍽️';
+      document.getElementById('statTitle').textContent='NASASHO · PAUSE';
+      document.getElementById('statSub').innerHTML='Waan soo laabanaynaa / Vi er straks tilbage';
+    }
+  }
+
+  function poll(){
+    fetch('/api/state').then(function(r){return r.json();}).then(function(d){
+      // Venter-listen (opdaterer med det samme en kunde tager nummer)
+      renderWaiting(d.tickets || []);
+
+      // Medarbejder på pause/bøn -> vis besked i stedet for kaldt-ind
+      if(d.staffStatus && d.staffStatus!=='active'){
+        showStaffStatus(d.staffStatus);
+        lastSeq = d.lastCalled ? d.lastCalled.seq : -1; // undgå animation når vi kommer tilbage
+        return;
+      }
+      statusBox.style.display='none';
+
+      // Kaldt ind nu
+      if(d.lastCalled){
+        showCalled(d.lastCalled);
+        if(d.lastCalled.seq !== lastSeq){
+          if(lastSeq !== -1) animate();
+          if(lastSeq !== -1) speakCalled(d.lastCalled);
+          lastSeq = d.lastCalled.seq;
+        }
+      } else {
+        showIdle();
+        lastSeq = -1;
+      }
+    }).catch(function(){});
+  }
+  poll();
+  setInterval(poll, 1200);
+
+  function tick(){
+    var n=new Date();
+    var date=new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(n);
+    var time=new Intl.DateTimeFormat('da-DK',{timeZone:'Europe/Copenhagen',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(n);
+    document.getElementById('todayDate').textContent=date;
+    document.getElementById('clock').textContent=time;
+  }
+  tick(); setInterval(tick,1000);
+
+  function chime(){
+    try{
+      var ctx = new (window.AudioContext||window.webkitAudioContext)();
+      [0,0.18,0.36].forEach(function(t,i){
+        var o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);
+        o.type='sine';o.frequency.value=[660,880,1046][i];
+        g.gain.setValueAtTime(0.001,ctx.currentTime+t);
+        g.gain.exponentialRampToValueAtTime(0.4,ctx.currentTime+t+0.03);
+        g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+t+0.5);
+        o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+0.55);
+      });
+    }catch(e){}
+  }
+  document.body.addEventListener('click', function(){ chime(); }, {once:true});
+</script>
+</body>
+</html>
