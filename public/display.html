@@ -253,7 +253,15 @@ window.speechSynthesis.speak(msg);
     if(d.staffStatus==='salah'){
       if('speechSynthesis' in window) window.speechSynthesis.cancel();
       adhanAudio.currentTime=0;
-      adhanAudio.play().catch(function(e){console.warn('Adhan playback',e);});
+      adhanAudio.muted = false;
+adhanAudio.volume = 1;
+adhanAudio.load();
+adhanAudio.play().catch(function(e){
+  console.warn('Adhan playback', e);
+  document.addEventListener('click', function(){
+    adhanAudio.play().catch(console.warn);
+  }, {once:true});
+});
     } else {
       adhanAudio.pause();
       if(!('speechSynthesis' in window)) return;
