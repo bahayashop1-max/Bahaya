@@ -66,6 +66,7 @@
   .sdot{width:10px;height:10px;border-radius:50%}
   .sdot.MoneyGram{background:#f97316}.sdot.Ria{background:#a855f7}.sdot.Western{background:#facc15}.sdot.Bahaya{background:#14b8a6}
   .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .requeue-ticket{padding:12px 14px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:800;cursor:pointer}
   .remove-ticket{padding:12px 14px;border:0;border-radius:12px;background:#dc2626;color:white;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
   .call{padding:12px 18px;border:none;border-radius:12px;background:var(--green);color:#062b12;
     font-weight:800;font-size:16px;cursor:pointer;white-space:nowrap}
@@ -255,6 +256,14 @@
         return load();
       }).catch(function(){});
   }
+  function requeueTicket(id){
+    var t=lastData && lastData.tickets.find(function(x){return x.id===id;});
+    if(!t || !confirm('Dib u celi / Sæt bag i køen: '+t.name+'?')) return;
+    fetch('/api/requeue',{method:'POST',headers:adminHeaders(),body:JSON.stringify({id:id,number:t.number})})
+      .then(checkAuth).then(function(r){if(!r.ok) throw new Error('requeue failed');return r.json();})
+      .then(function(d){alert('Nambar cusub / Nyt nummer: '+String(d.number).padStart(3,'0'));return load();})
+      .catch(function(){alert('Dib looma celin / Kunne ikke flytte. Prøv igen.');load();});
+  }
   function removeTicket(id){
     var t=lastData && lastData.tickets.find(function(x){return x.id===id;});
     if(!t || !confirm('Masax / Slet nr. '+t.number+' - '+t.name+'?')) return;
@@ -348,7 +357,7 @@
     list.innerHTML = shown.map(function(t){
       var called = t.status==='called';
       return '<div class="row'+(called?' called':'')+'">'+
-        '<div class="nr"><small>NR</small>'+t.number+'</div>'+
+        '<div class="nr"><small>NR</small>'+String(t.number).padStart(3,'0')+'</div>'+
         '<div class="info"><div class="name">'+esc(t.name)+'</div>'+
           '<div class="svc"><span class="sdot '+sdotClass(t.service)+'"></span>'+esc(t.service)+'</div>'+
           '<div class="source-tag'+(t.source==='Dukaanka'||t.source==='PC'||t.source==='dukaan'?' shop':'')+'">'+
@@ -358,6 +367,7 @@
           (called
             ? '<span class="called-badge">Kaldt ind &check;</span><button class="done" onclick="markDone(\''+t.id+'\')">Færdig</button>'
             : '<button class="call" onclick="callIn(\''+t.id+'\')">U yeer / Kald ind</button>')+
+          '<button class="requeue-ticket" onclick="requeueTicket(\''+t.id+'\')">↩ DIB U CELI / BAG I KØEN</button>'+
           '<button class="remove-ticket" onclick="removeTicket(\''+t.id+'\')">🗑 MASAX / SLET</button>'+
         '</div>'+
       '</div>';
