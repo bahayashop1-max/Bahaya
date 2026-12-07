@@ -286,11 +286,13 @@ adhanAudio.play().catch(function(e){
       statusBox.style.display='none';
 
       // Kaldt ind nu
-      if(d.lastCalled){
-        showCalled(d.lastCalled);
-        var other=(d.tickets||[]).filter(t=>t.status==='called' && (t.calledDesk||'1')!==(d.lastCalled.desk||'1')).sort((a,b)=>b.calledAt-a.calledAt)[0];
+      var active=(d.tickets||[]).filter(t=>t.status==='called').sort((a,b)=>b.calledAt-a.calledAt);
+      if(active.length){
+        var current=active[0];
+        showCalled({...current,desk:current.calledDesk||'1'});
+        var other=active.find(t=>(t.calledDesk||'1')!==(current.calledDesk||'1'));
         document.getElementById('otherDesk').textContent=other?'PC '+(other.calledDesk||'1')+' · '+String(other.number).padStart(3,'0')+' · '+other.name:'';
-        if(d.lastCalled.seq !== lastSeq){
+        if(d.lastCalled && d.lastCalled.seq !== lastSeq){
           if(pollReady) animate();
           if(pollReady) { var events=(d.callEvents||[]).filter(e=>e.seq>lastSeq); (events.length?events:[d.lastCalled]).forEach(speakCalled); }
           lastSeq = d.lastCalled.seq;
