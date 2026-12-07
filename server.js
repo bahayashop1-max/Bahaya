@@ -116,6 +116,7 @@ let state = {
   callSeq: 0,              // tæller op hver gang nogen kaldes ind (bruges til animation på display)
   bookings: [],            // bookede tider { id, date, time, service, name, createdAt }
   override: 'auto',        // admin-styring: 'auto' (åbningstid), 'open' (tvunget åben), 'closed' (fri)
+  deskNames: { '1': 'Farah', '2': 'Test' }, // Staff names, independent of the daily ticket queue
   staffStatus: 'active',   // vises på display: 'active' | 'pause' | 'salah' | 'lunch'
   lastDailyReset: null     // datoen for senest behandlede lukketid (dansk tid)
 };
@@ -132,6 +133,7 @@ function loadState() {
       if (!state.override) state.override = (state.manualClosed ? 'closed' : 'auto');
       if (['auto', 'open', 'closed'].indexOf(state.override) === -1) state.override = 'auto';
       if (['active', 'pause', 'salah', 'lunch'].indexOf(state.staffStatus) === -1) state.staffStatus = 'active';
+      state.deskNames = normalizeDeskNames(state.deskNames);
       delete state.manualClosed;
       console.log('State indlæst fra state.json (' + state.tickets.length + ' numre).');
     }
@@ -276,10 +278,20 @@ function sortedUpcomingBookings(lp) {
     .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
 }
 
+function normalizeDeskNames(names) {
+  const cleaned = {};
+  for (const pc of ['1','2']) {
+    const name = names && typeof names[pc] === 'string' ? names[pc].trim().slice(0,40) : '';
+    cleaned[pc] = name || (pc === '1' ? 'Farah' : 'Test');
+  }
+  return cleaned;
+}
+
 // ADMIN: fuld state med alle følsomme felter (kun til staff med adgangskode)
 function adminState() {
   const lp = localParts();
   const base = publicState();
+  base.deskNames = normalizeDeskNames(state.deskNames);
   base.bookings = sortedUpcomingBookings(lp);  // fulde booking-objekter
   base.tickets = state.tickets.map(function (t) {
     return {
@@ -378,6 +390,19 @@ async function handleApi(req, res, url) {
   if (route === '/api/admin-state' && req.method === 'GET') {
     if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
     return sendJson(res, 200, adminState());
+  }
+
+  // Staff names: admin-only and saved with the existing persistent state.
+  if (route === '/api/desk-names' && req.method === 'POST') {
+    if (!isAdmin(req)) return sendJson(res, 401, { error: 'unauthorized' });
+    const body = await readBody(req);
+    const names = body && body.names;
+    if (!names || ['1','2'].some(pc => typeof names[pc] !== 'string' || !names[pc].trim() || names[pc].trim().length > 40)) {
+      return sendJson(res, 400, { error: 'invalid_desk_names' });
+    }
+    state.deskNames = normalizeDeskNames(names);
+    saveState();
+    return sendJson(res, 200, { ok: true, deskNames: state.deskNames });
   }
 
   // Status for ét bestemt nummer (kundens egen side) - inkl. egne oplysninger
