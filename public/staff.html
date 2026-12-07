@@ -250,11 +250,13 @@
     synth.cancel(); synth.speak(msg);
   }
   if('speechSynthesis' in window) window.speechSynthesis.getVoices();
+  function ownBusy(){ return lastData && lastData.tickets.find(t=>t.status==="called" && (t.calledDesk||"1")===desk); }
   function callIn(id){
+    if(ownBusy() && ownBusy().id!==id) return;
     var ticket=lastData && lastData.tickets.find(function(t){return t.id===id;});
     fetch('/api/call',{method:'POST',headers:adminHeaders(),
       body:JSON.stringify({id:id,desk:desk})}).then(checkAuth).then(function(r){
-        if(r.status===409){alert('Qofkan waa loo yeeray / Allerede kaldt');return load();}
+        if(r.status===409){alert('PC-ga waa mashquul ama qofkan waa loo yeeray / PC optaget eller allerede kaldt');return load();}
         if(!r.ok) throw new Error('call failed');
         speakCustomer(ticket);
         return load();
@@ -277,12 +279,12 @@
   }
   function markDone(id){
     fetch('/api/done',{method:'POST',headers:adminHeaders(),
-      body:JSON.stringify({id:id})}).then(checkAuth).then(load).catch(function(){});
+      body:JSON.stringify({id:id,desk:desk})}).then(checkAuth).then(load).catch(function(){});
   }
 
   // Kald den naeste ventende kunde i det valgte filter
   function callNext(){
-    if(!lastData) return;
+    if(!lastData || ownBusy()) return;
     var waiting = lastData.tickets.filter(function(t){
       return t.status==='waiting' && (filter==='all' || t.service===filter);
     });
@@ -347,11 +349,13 @@
     document.getElementById('c-Western Union').textContent=counts['Western Union'];
     document.getElementById('c-Bahaya Shop').textContent=counts['Bahaya Shop'];
 
-    var shown = tickets.filter(function(t){return filter==='all'||t.service===filter;});
+    var shown = tickets.filter(function(t){return filter==='all'||t.service===filter||(t.status==='called'&&(t.calledDesk||'1')===desk);});
     shown.sort(function(a,b){return a.number-b.number;});
 
     var waitingInFilter = shown.filter(function(t){return t.status==='waiting';}).length;
-    document.getElementById('callNextBtn').disabled = waitingInFilter===0;
+    var busy=ownBusy();
+    document.getElementById('callNextBtn').disabled = !!busy || waitingInFilter===0;
+    document.getElementById('callNextBtn').textContent = busy ? 'PC '+desk+' · Mashquul / Optaget · NR '+String(busy.number).padStart(3,'0') : 'PC '+desk+' · U yeer kan xiga / Kald næste ind';
 
     var list=document.getElementById('list');
     var empty=document.getElementById('empty');
@@ -369,8 +373,8 @@
           staffDetail(t)+'</div>'+
         '<div class="actions">'+
           (called
-            ? '<span class="called-badge">Kaldt ind · PC '+(t.calledDesk||'1')+' &check;</span>'+((t.calledDesk||'1')===desk?'<button class="call" onclick="callIn(\''+t.id+'\')">Mar kale / Igen</button>':'')+'<button class="done" onclick="markDone(\''+t.id+'\')">Færdig</button>'
-            : '<button class="call" onclick="callIn(\''+t.id+'\')">U yeer / Kald ind</button>')+
+            ? '<span class="called-badge">Kaldt ind · PC '+(t.calledDesk||'1')+' &check;</span>'+((t.calledDesk||'1')===desk?'<button class="call" onclick="callIn(\''+t.id+'\')">Mar kale / Igen</button><button class="done" onclick="markDone(\''+t.id+'\')">Dhammee / Færdig</button>':'')
+            : '<button class="call" '+(busy?'disabled':'')+' onclick="callIn(\''+t.id+'\')">U yeer / Kald ind</button>')+
           '<button class="requeue-ticket" onclick="requeueTicket(\''+t.id+'\')">↩ DIB U CELI / BAG I KØEN</button>'+
           '<button class="remove-ticket" onclick="removeTicket(\''+t.id+'\')">🗑 MASAX / SLET</button>'+
         '</div>'+
