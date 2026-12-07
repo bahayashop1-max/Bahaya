@@ -23,9 +23,12 @@
   .deskbar{display:flex;gap:10px;margin-bottom:14px}
   .deskpick{flex:1;display:flex;flex-direction:column;gap:4px;align-items:center;text-decoration:none;
     border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:10px;font-size:18px;font-weight:800}
-  .deskpick[aria-current="true"]{border-color:var(--green);background:#052e1a;color:#86efac}
+  .deskpick[aria-current="true"]{outline:2px solid #38bdf8;outline-offset:2px}
+  .deskpick[data-status="free"]{border-color:#22c55e;background:#052e1a;color:#86efac}
+  .deskpick[data-status="busy"]{border-color:#ef4444;background:#450a0a;color:#fecaca}
   .deskpick small{font-size:13px;color:var(--muted);font-weight:600}
-  .deskpick[aria-current="true"] small{color:#86efac}
+  .deskpick[data-status="free"] small{color:#86efac}
+  .deskpick[data-status="busy"] small{color:#fecaca}
   .deskname{overflow-wrap:anywhere;text-align:center}
   .desk-edit{width:100%;padding:10px;border:2px solid #38bdf8;border-radius:12px;color:#bae6fd;background:#0b3a54;
     font-size:16px;font-weight:800;cursor:pointer;margin-bottom:14px}
@@ -451,6 +454,7 @@
     var waitingInFilter = shown.filter(function(t){return t.status==='waiting';}).length;
     ['1','2'].forEach(function(pc){
       var active = tickets.find(function(t){return t.status==='called' && String(t.calledDesk||'1')===pc;});
+      document.getElementById('desk'+pc).setAttribute('data-status',active?'busy':'free');
       document.getElementById('deskStatus'+pc).textContent = active
         ? 'Mashquul / Optaget · NR '+String(active.number).padStart(3,'0')+' · '+(active.name||'')
         : 'Diyaar / Ledig';
