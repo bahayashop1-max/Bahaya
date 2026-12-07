@@ -60,25 +60,36 @@
   .list{display:grid;gap:10px}
   .row{display:flex;align-items:center;gap:14px;background:var(--card);border:2px solid var(--line);
     border-radius:14px;padding:14px 16px}
-  .row.called{border-color:var(--green);opacity:.75}
+  .row.called{border-color:var(--green)}
+  .row{flex-wrap:wrap}
+  .current-customer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+    padding:18px;border:2px solid #22c55e;border-radius:16px;background:#052e1a;margin-bottom:14px}
+  .current-customer[hidden]{display:none}
+  .current-customer .current-info{flex:1;min-width:180px;overflow-wrap:anywhere}
+  .current-customer .current-label{font-size:14px;color:#86efac;font-weight:800}
+  .current-customer .current-name{font-size:25px;font-weight:900;margin-top:4px}
+  .current-customer .done{font-size:20px;padding:16px 22px}
+  .desk-open{color:#7dd3fc;font-size:14px;font-weight:700;padding:8px}
   .nr{font-size:30px;font-weight:900;min-width:70px}
   .nr small{font-size:14px;color:var(--muted);display:block;font-weight:600}
   .info{flex:1;min-width:0}
-  .name{font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .name{font-size:19px;font-weight:700;overflow-wrap:anywhere}
   .source-tag{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:800;background:#0b3a54;color:#7dd3fc}
   .source-tag.shop{background:#164e2b;color:#86efac}
   .row-detail{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.5;word-break:break-word}
   .svc{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:6px;margin-top:2px}
   .sdot{width:10px;height:10px;border-radius:50%}
   .sdot.MoneyGram{background:#f97316}.sdot.Ria{background:#a855f7}.sdot.Western{background:#facc15}.sdot.Bahaya{background:#14b8a6}
-  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .actions{display:flex;flex:1 1 100%;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   .requeue-ticket{padding:12px 14px;border:0;border-radius:12px;background:#fbbf24;color:#422006;font-size:15px;font-weight:800;cursor:pointer}
   .remove-ticket{padding:12px 14px;border:0;border-radius:12px;background:#dc2626;color:white;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
   .call{padding:12px 18px;border:none;border-radius:12px;background:var(--green);color:#062b12;
     font-weight:800;font-size:16px;cursor:pointer;white-space:nowrap}
   .call:active{transform:scale(.97)}
-  .done{padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:transparent;
-    color:var(--muted);font-weight:700;cursor:pointer}
+  .done{padding:12px 18px;border:2px solid #60a5fa;border-radius:12px;background:#1d4ed8;
+    color:#fff;font-weight:900;cursor:pointer;font-size:16px}
+  .done:active{transform:scale(.97)}
+  .done:focus-visible{outline:3px solid #facc15;outline-offset:3px}
   .called-badge{color:var(--green);font-weight:700;font-size:14px;padding:0 8px}
 
   .empty{text-align:center;color:var(--muted);padding:50px 10px;font-size:16px}
@@ -159,6 +170,14 @@
     U yeer kan xiga / Kald næste ind
     <span class="key">MELLEMRUM</span>
   </button>
+
+  <section class="current-customer" id="currentCustomer" hidden>
+    <div class="current-info">
+      <div class="current-label" id="currentLabel"></div>
+      <div class="current-name" id="currentName"></div>
+    </div>
+    <button type="button" class="done" id="finishCurrentBtn">✓ DHAMMEE / FÆRDIG</button>
+  </section>
 
   <div class="filters" id="filters">
     <button class="filter active" data-f="all">Alle <span class="count" id="c-all">0</span></button>
@@ -293,8 +312,15 @@
   }
   function markDone(id){
     fetch('/api/done',{method:'POST',headers:adminHeaders(),
-      body:JSON.stringify({id:id,desk:desk})}).then(checkAuth).then(load).catch(function(){});
+      body:JSON.stringify({id:id,desk:desk})}).then(checkAuth).then(function(r){
+        if(!r.ok) throw new Error('done failed');
+        return load();
+      }).catch(function(){alert('Lama dhamayn / Kunne ikke færdigmelde. Prøv igen.');load();});
   }
+  document.getElementById('finishCurrentBtn').addEventListener('click',function(){
+    var current=ownBusy();
+    if(current) markDone(current.id);
+  });
 
   // Kald den naeste ventende kunde i det valgte filter
   function callNext(){
@@ -370,10 +396,13 @@
     ['1','2'].forEach(function(pc){
       var active = tickets.find(function(t){return t.status==='called' && String(t.calledDesk||'1')===pc;});
       document.getElementById('deskStatus'+pc).textContent = active
-        ? 'Mashquul / Optaget · NR '+String(active.number).padStart(3,'0')
+        ? 'Mashquul / Optaget · NR '+String(active.number).padStart(3,'0')+' · '+(active.name||'')
         : 'Diyaar / Ledig';
     });
     var busy=ownBusy();
+    document.getElementById('currentCustomer').hidden=!busy;
+    document.getElementById('currentLabel').textContent=busy?'PC '+desk+' · NR '+String(busy.number).padStart(3,'0'):'';
+    document.getElementById('currentName').textContent=busy?busy.name:'';
     document.getElementById('callNextBtn').disabled = !!busy || waitingInFilter===0;
     document.getElementById('callNextBtn').textContent = busy ? 'PC '+desk+' · Mashquul / Optaget · NR '+String(busy.number).padStart(3,'0') : 'PC '+desk+' · U yeer kan xiga / Kald næste ind';
 
@@ -393,7 +422,7 @@
           staffDetail(t)+'</div>'+
         '<div class="actions">'+
           (called
-            ? '<span class="called-badge">Kaldt ind · PC '+(t.calledDesk||'1')+' &check;</span>'+((t.calledDesk||'1')===desk?'<button class="call" onclick="callIn(\''+t.id+'\')">Mar kale / Igen</button><button class="done" onclick="markDone(\''+t.id+'\')">Dhammee / Færdig</button>':'')
+            ? '<span class="called-badge">Kaldt ind · PC '+(t.calledDesk||'1')+' &check;</span>'+((t.calledDesk||'1')===desk?'<button class="call" onclick="callIn(\''+t.id+'\')">Mar kale / Igen</button><button class="done" onclick="markDone(\''+t.id+'\')">✓ Dhammee / Færdig</button>':'<a class="desk-open" href="?pc='+(t.calledDesk||'1')+'">PC '+(t.calledDesk||'1')+' → Dhammee / Færdig</a>')
             : '<button class="call" '+(busy?'disabled':'')+' onclick="callIn(\''+t.id+'\')">U yeer / Kald ind</button>')+
           '<button class="requeue-ticket" onclick="requeueTicket(\''+t.id+'\')">↩ DIB U CELI / BAG I KØEN</button>'+
           '<button class="remove-ticket" onclick="removeTicket(\''+t.id+'\')">🗑 MASAX / SLET</button>'+
