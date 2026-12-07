@@ -56,8 +56,9 @@ function withinHours(lp) {
   return lp.hour >= OPEN_HOUR && lp.hour < CLOSE_HOUR;
 }
 
+// Queue registration is available 24 hours; manual admin closure still applies.
 function isOpenNow(lp = localParts()) {
-  return withinHours(lp) && state.override !== 'closed';
+  return state.override !== 'closed';
 }
 
 function addDays(dateStr, n) {
@@ -417,7 +418,7 @@ async function handleApi(req, res, url) {
       ahead: peopleAhead(ticket), source: ticket.source });
   }
 
-  // Kunden tager et nummer (kun i åbningstiden)
+  // Kunden tager et nummer (hele døgnet, medmindre admin lukker)
   if (route === '/api/take' && req.method === 'POST') {
     if (!isOpenNow()) return sendJson(res, 403, { error: 'closed' });
     const body = await readBody(req);
