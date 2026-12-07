@@ -145,6 +145,8 @@
   <footer><span id="todayDate"></span> &nbsp; | &nbsp; Saacad: <span class="clock" id="clock"></span> &nbsp; | &nbsp; Waad ku mahadsan tahay sugitaankaaga · Tak for din tålmodighed</footer>
 
 <script>
+  var deskNames = {'1':'Farah','2':'Test'};
+  function deskLabel(pc){return deskNames[String(pc||'1')] || deskNames['1'];}
   var lastSeq = -1;
   var pollReady = false;
   var callbox = document.getElementById('callbox');
@@ -159,7 +161,7 @@
     callbox.style.display='block';
     document.getElementById('nr').textContent = String(c.number).padStart(3,'0');
     document.getElementById('cname').textContent = c.name || '';
-    document.getElementById('cservice').textContent = (c.service || '')+' · PC '+(c.desk||'1');
+    document.getElementById('cservice').textContent = (c.service || '')+' · '+deskLabel(c.desk);
 } 
  
   function speakCalled(c) {
@@ -273,6 +275,7 @@ adhanAudio.play().catch(function(e){
   function poll(){
     fetch('/api/state').then(function(r){return r.json();}).then(function(d){
       // Venter-listen (opdaterer med det samme en kunde tager nummer)
+      if(d.deskNames) deskNames=d.deskNames;
       renderWaiting(d.tickets || []);
 
       // Medarbejder på pause/bøn -> vis besked i stedet for kaldt-ind
@@ -291,7 +294,7 @@ adhanAudio.play().catch(function(e){
         var current=active[0];
         showCalled({...current,desk:current.calledDesk||'1'});
         var other=active.find(t=>(t.calledDesk||'1')!==(current.calledDesk||'1'));
-        document.getElementById('otherDesk').textContent=other?'PC '+(other.calledDesk||'1')+' · '+String(other.number).padStart(3,'0')+' · '+other.name:'';
+        document.getElementById('otherDesk').textContent=other?deskLabel(other.calledDesk)+' · '+String(other.number).padStart(3,'0')+' · '+other.name:'';
         if(d.lastCalled && d.lastCalled.seq !== lastSeq){
           if(pollReady) animate();
           if(pollReady) { var events=(d.callEvents||[]).filter(e=>e.seq>lastSeq); (events.length?events:[d.lastCalled]).forEach(speakCalled); }
