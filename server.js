@@ -558,6 +558,7 @@ currency: ticket.currency
     if (!ticket) return sendJson(res, 404, { error: 'not_found' });
     const desk = String(body.desk || '1') === '2' ? '2' : '1';
     if (ticket.status !== 'waiting' && !(ticket.status === 'called' && (ticket.calledDesk || '1') === desk)) return sendJson(res, 409, { error: 'already_called' });
+    if (state.tickets.some(t => t.id !== ticket.id && t.status === 'called' && (t.calledDesk || '1') === desk)) return sendJson(res, 409, { error: 'desk_busy' });
     ticket.calledDesk = desk;
     ticket.status = 'called';
     ticket.calledAt = Date.now();
@@ -580,6 +581,7 @@ currency: ticket.currency
     const body = await readBody(req);
     const ticket = state.tickets.find(t => t.id === body.id);
     if (!ticket) return sendJson(res, 404, { error: 'not_found' });
+    if (ticket.status !== 'called' || (ticket.calledDesk || '1') !== (String(body.desk || '1') === '2' ? '2' : '1')) return sendJson(res, 409, { error: 'wrong_desk' });
     ticket.status = 'done';
     saveState();
     return sendJson(res, 200, { ok: true });
