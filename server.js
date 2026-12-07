@@ -237,6 +237,7 @@ function publicState() {
   const bDate = bookingDate(lp);
   return {
     services: SERVICES,
+    deskNames: normalizeDeskNames(state.deskNames),
     nextNumber: state.nextNumber,
     lastCalled: state.lastCalled,
     callEvents: (state.callEvents || []).slice(-30),
