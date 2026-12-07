@@ -112,6 +112,7 @@ let state = {
   nextNumber: 1,           // næste kønummer der uddeles
   tickets: [],             // alle numre { id, number, service, name, status, createdAt, calledAt }
   lastCalled: null,        // sidst kaldte kunde { number, name, service, at, seq }
+  callEvents: [],
   callSeq: 0,              // tæller op hver gang nogen kaldes ind (bruges til animation på display)
   bookings: [],            // bookede tider { id, date, time, service, name, createdAt }
   override: 'auto',        // admin-styring: 'auto' (åbningstid), 'open' (tvunget åben), 'closed' (fri)
@@ -190,6 +191,7 @@ function applyDailyReset(lp = localParts()) {
     state.lastCalled = null;
   }
   state.override = 'auto';
+  state.callEvents = [];
   state.lastDailyReset = cutoffDate;
   saveState();
 }
@@ -235,6 +237,7 @@ function publicState() {
     services: SERVICES,
     nextNumber: state.nextNumber,
     lastCalled: state.lastCalled,
+    callEvents: (state.callEvents || []).slice(-30),
     callSeq: state.callSeq,
     open: isOpenNow(lp),
     withinHours: withinHours(lp),
@@ -260,6 +263,7 @@ function publicState() {
       status: t.status,
       createdAt: t.createdAt,
       calledAt: t.calledAt,
+      calledDesk: t.calledDesk || null,
 source: t.source || 'Online'
     }))
   };
@@ -280,7 +284,7 @@ function adminState() {
   base.tickets = state.tickets.map(function (t) {
     return {
       id: t.id, number: t.number, service: t.service, name: t.name,
-      status: t.status, createdAt: t.createdAt, calledAt: t.calledAt,
+      status: t.status, createdAt: t.createdAt, calledAt: t.calledAt, calledDesk: t.calledDesk || null,
       address: t.address || '', phone: t.phone || '',
       recipientName: t.recipientName || '', recipientNumber: t.recipientNumber || '',
       amount: t.amount || '',
@@ -552,6 +556,9 @@ currency: ticket.currency
     const body = await readBody(req);
     const ticket = state.tickets.find(t => t.id === body.id);
     if (!ticket) return sendJson(res, 404, { error: 'not_found' });
+    const desk = String(body.desk || '1') === '2' ? '2' : '1';
+    if (ticket.status !== 'waiting' && !(ticket.status === 'called' && (ticket.calledDesk || '1') === desk)) return sendJson(res, 409, { error: 'already_called' });
+    ticket.calledDesk = desk;
     ticket.status = 'called';
     ticket.calledAt = Date.now();
     state.callSeq++;
@@ -560,8 +567,9 @@ currency: ticket.currency
       name: ticket.name,
       service: ticket.service,
       at: ticket.calledAt,
-      seq: state.callSeq
+      seq: state.callSeq, desk: desk
     };
+    state.callEvents = (state.callEvents || []).concat(state.lastCalled).slice(-30);
     saveState();
     return sendJson(res, 200, { ok: true });
   }
@@ -601,6 +609,7 @@ currency: ticket.currency
     ticket.number = state.nextNumber++;
     ticket.status = 'waiting';
     ticket.calledAt = null;
+    ticket.calledDesk = null;
     saveState();
     return sendJson(res, 200, { ok: true, number: ticket.number });
   }
@@ -612,6 +621,7 @@ currency: ticket.currency
     state.tickets = [];
     state.lastCalled = null;
     state.callSeq = 0;
+    state.callEvents = [];
     saveState();
     return sendJson(res, 200, { ok: true });
   }
