@@ -109,6 +109,10 @@
   .wait-row .wnr{font-size:3.2vh;padding:.4vh .5vw}
   .wait-row .wdate,.wait-row .wtime,.wait-row .wsvc,.wait-row .wsource{font-size:clamp(10px,1.5vh,22px);flex-shrink:0}
   .wait-row .wdate,.wait-row .wtime{padding:.5vh .3vw}
+  .desk-statuses{display:flex;gap:1vw;width:100%;margin-top:1.5vh}
+  .desk-status{flex:1;min-width:0;text-align:center;border-radius:14px;padding:1vh .5vw;color:white;font-size:clamp(16px,3vh,42px);font-weight:800;overflow-wrap:anywhere;background:#087b28}
+  .desk-status.busy,.cservice{background:#cf1010;color:white}
+  .desk-status small{display:block;font-size:.65em}
 </style>
 </head>
 <body>
@@ -127,6 +131,7 @@
         <div class="cname" id="cname"></div>
         <div class="cservice" id="cservice"></div><div id="otherDesk" style="font-size:clamp(16px,3vh,36px);font-weight:bold;color:#07579b;margin-top:1vh"></div>
       </div>
+      <div id="deskStatuses" class="desk-statuses" aria-live="polite"><div class="desk-status" id="deskStatus1">Farah</div><div class="desk-status" id="deskStatus2">Test</div></div>
       <div id="statusBox" class="statusbox" style="display:none">
         <div class="stat-emoji" id="statEmoji">☕</div>
         <div class="stat-title" id="statTitle"></div>
@@ -277,6 +282,15 @@ adhanAudio.play().catch(function(e){
       // Venter-listen (opdaterer med det samme en kunde tager nummer)
       if(d.deskNames) deskNames=d.deskNames;
       renderWaiting(d.tickets || []);
+      ['1','2'].forEach(function(pc){
+        var busy=(d.tickets||[]).some(t=>t.status==='called' && String(t.calledDesk||'1')===pc);
+        var el=document.getElementById('deskStatus'+pc);
+        el.classList.toggle('busy',busy);
+        el.textContent=deskLabel(pc);
+        var status=document.createElement('small');
+        status.textContent=busy?'Mashquul / Optaget':'Bannaan / Ledig';
+        el.appendChild(status);
+      });
 
       // Medarbejder på pause/bøn -> vis besked i stedet for kaldt-ind
       if(d.staffStatus && d.staffStatus!=='active'){
