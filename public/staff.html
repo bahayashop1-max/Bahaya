@@ -26,6 +26,16 @@
   .deskpick[aria-current="true"]{border-color:var(--green);background:#052e1a;color:#86efac}
   .deskpick small{font-size:13px;color:var(--muted);font-weight:600}
   .deskpick[aria-current="true"] small{color:#86efac}
+  .deskname{overflow-wrap:anywhere;text-align:center}
+  .desk-edit{width:100%;padding:10px;border:2px solid #38bdf8;border-radius:12px;color:#bae6fd;background:#0b3a54;
+    font-size:16px;font-weight:800;cursor:pointer;margin-bottom:14px}
+  .name-editor{padding:14px;margin-bottom:14px;background:var(--card);border:2px solid #38bdf8;border-radius:12px}
+  .name-editor[hidden]{display:none}
+  .name-fields{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .name-fields label{flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px;font-weight:700}
+  .name-fields input{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+  .name-editor .actions{justify-content:flex-start}
+  .name-error{color:#fca5a5;margin-top:8px}
   .shopbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .shopstatus{flex:1;font-weight:800;font-size:16px;padding:12px 16px;border-radius:12px;
     background:var(--card);border:2px solid var(--line)}
@@ -150,9 +160,21 @@
   </header>
 
   <nav class="deskbar" aria-label="Dooro PC / Vælg PC">
-    <a class="deskpick" id="desk1" href="?pc=1">PC 1 <small id="deskStatus1">—</small></a>
-    <a class="deskpick" id="desk2" href="?pc=2">PC 2 <small id="deskStatus2">—</small></a>
+    <a class="deskpick" id="desk1" href="?pc=1"><span class="deskname" id="deskName1">PC 1 · Farah</span> <small id="deskStatus1">—</small></a>
+    <a class="deskpick" id="desk2" href="?pc=2"><span class="deskname" id="deskName2">PC 2 · Test</span> <small id="deskStatus2">—</small></a>
   </nav>
+  <button type="button" class="desk-edit" id="editDeskNames" aria-expanded="false">✏️ Magacyada beddel / Skift navne</button>
+  <form class="name-editor" id="deskNameEditor" hidden>
+    <div class="name-fields">
+      <label>PC 1 <input id="editName1" maxlength="40" required></label>
+      <label>PC 2 <input id="editName2" maxlength="40" required></label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="done" id="saveDeskNames">Kaydi / Gem</button>
+      <button type="button" class="logout" id="cancelDeskNames">Ka noqo / Annuller</button>
+    </div>
+    <div class="name-error" id="deskNameError" role="alert"></div>
+  </form>
   <div class="shopbar">
     <div class="shopstatus" id="shopStatus">—</div>
     <button class="shoptoggle" id="shopToggle">—</button>
@@ -271,7 +293,38 @@
   var savedDesk = localStorage.getItem('bahaya_staff_desk');
   var desk = ['1','2'].includes(selectedDesk) ? selectedDesk : (['1','2'].includes(savedDesk) ? savedDesk : '1');
   localStorage.setItem('bahaya_staff_desk', desk);
-  document.querySelector('header .logo').append(' · PC '+desk);
+  document.querySelector('header .logo').append(' · PC '+desk+' · ');
+  var headerName=document.createElement('span');
+  headerName.id='staffDeskName';
+  headerName.textContent=desk==='1'?'Farah':'Test';
+  document.querySelector('header .logo').append(headerName);
+  var deskNames={'1':'Farah','2':'Test'};
+  function showDeskEditor(open){
+    document.getElementById('deskNameEditor').hidden=!open;
+    document.getElementById('editDeskNames').setAttribute('aria-expanded',String(open));
+    document.getElementById('deskNameError').textContent='';
+    if(open){
+      document.getElementById('editName1').value=deskNames['1'];
+      document.getElementById('editName2').value=deskNames['2'];
+      document.getElementById('editName'+desk).focus();
+    }
+  }
+  document.getElementById('editDeskNames').addEventListener('click',function(){
+    showDeskEditor(document.getElementById('deskNameEditor').hidden);
+  });
+  document.getElementById('cancelDeskNames').addEventListener('click',function(){showDeskEditor(false);});
+  document.getElementById('deskNameEditor').addEventListener('submit',function(e){
+    e.preventDefault();
+    var names={'1':document.getElementById('editName1').value.trim(),'2':document.getElementById('editName2').value.trim()};
+    var error=document.getElementById('deskNameError'), save=document.getElementById('saveDeskNames');
+    if(!names['1']||!names['2']){error.textContent='Geli labada magac / Indtast begge navne';return;}
+    save.disabled=true;
+    fetch('/api/desk-names',{method:'POST',headers:adminHeaders(),body:JSON.stringify({names:names})})
+      .then(checkAuth).then(function(r){if(!r.ok)throw new Error('save failed');return r.json();})
+      .then(function(d){deskNames=d.deskNames;showDeskEditor(false);return load();})
+      .catch(function(){error.textContent='Lama kaydin / Kunne ikke gemme. Prøv igen.';})
+      .finally(function(){save.disabled=false;});
+  });
   document.getElementById('desk'+desk).setAttribute('aria-current','true');
   function speakCustomer(ticket){
     if(!ticket || !('speechSynthesis' in window)) return;
@@ -379,6 +432,9 @@
 
   function render(){
     if(!lastData) return;
+    if(lastData.deskNames) deskNames=lastData.deskNames;
+    ['1','2'].forEach(function(pc){ document.getElementById('deskName'+pc).textContent='PC '+pc+' · '+deskNames[pc]; });
+    headerName.textContent=deskNames[desk];
     var tickets = lastData.tickets.filter(function(t){return t.status!=='done';});
     // tæl pr. service (kun ventende)
     var counts={all:0,'MoneyGram':0,'Ria':0,'Western Union':0,'Bahaya Shop':0};
