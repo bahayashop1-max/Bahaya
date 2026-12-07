@@ -284,6 +284,7 @@ function adminState() {
       address: t.address || '', phone: t.phone || '',
       recipientName: t.recipientName || '', recipientNumber: t.recipientNumber || '',
       amount: t.amount || '',
+      station: ['1','2'].includes(t.station) ? t.station : null,
       source: (t.source === 'PC' || t.source === 'dukaan' || t.source === 'Dukaanka') ? 'Dukaanka' : 'Online'
     };
   });
@@ -409,7 +410,7 @@ async function handleApi(req, res, url) {
       id: makeId(), number: state.nextNumber++, service, name,
       address: '', phone: '', recipientName: '', recipientNumber: '',
       amount: '', idType: '', currency: '',
-      source: 'Dukaanka', status: 'waiting', createdAt: Date.now(), calledAt: null
+      source: 'Dukaanka', station: ['1','2'].includes(String(body.station)) ? String(body.station) : null, status: 'waiting', createdAt: Date.now(), calledAt: null
     };
     state.tickets.push(ticket);
     saveState();
